@@ -1,0 +1,44 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# Next.js
+/.next/
+/out/
+
+# Production
+/build
+
+# Misc
+.DS_Store
+*.pem
+
+# Debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Local env files (keep secrets out of Git)
+.env
+.env*.local
+
+# Vercel
+.vercel
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# Local backups
+/backups
+
+# Google Apps Script & legacy local files (kept locally only)
+/Code.gs
+/gas/
+/Index.html
+/Screen_List.html
+/Screen_Report.html
+/Screen_Settings.html
+/Script.html
+/test.js

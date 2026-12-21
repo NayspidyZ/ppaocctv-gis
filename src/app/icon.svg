@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="pinGrad" x1="20" y1="8" x2="46" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a3e635"/>
+      <stop offset="100%" stop-color="#65a30d"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded App Icon Base -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bgGrad)"/>
+
+  <!-- Subtle Map Fold / Grid Lines -->
+  <path d="M12 45L24 41L40 46L52 42V52L40 56L24 51L12 55V45Z" fill="#38bdf8" fill-opacity="0.22" stroke="#7dd3fc" stroke-opacity="0.45" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M24 41V51M40 46V56" stroke="#7dd3fc" stroke-opacity="0.4" stroke-width="1.2"/>
+
+  <!-- Map Pin Body -->
+  <path d="M32 9C22.6 9 15 16.6 15 26C15 37.2 32 51 32 51C32 51 49 37.2 49 26C49 16.6 41.4 9 32 9Z" fill="url(#pinGrad)" stroke="#ffffff" stroke-width="2.2"/>
+
+  <!-- Inner White Circle -->
+  <circle cx="32" cy="25.5" r="11.5" fill="#ffffff"/>
+
+  <!-- CCTV Camera Icon inside Pin -->
+  <g fill="#0f172a">
+    <!-- Camera body -->
+    <rect x="22.5" y="21" width="13.5" height="9" rx="2"/>
+    <!-- Camera lens cone -->
+    <path d="M36 23.2L41.5 20.5V30.5L36 27.8V23.2Z"/>
+    <!-- Recording status dot -->
+    <circle cx="26" cy="24.2" r="1.4" fill="#84cc16"/>
+  </g>
+</svg>
