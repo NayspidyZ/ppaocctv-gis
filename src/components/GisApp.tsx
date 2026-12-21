@@ -25,6 +25,7 @@ import SettingsView from "./dashboard/SettingsView";
 import LongdoMap from "./map/LongdoMap";
 import RouteFormModal from "./route/RouteFormModal";
 import BrandLogo from "./ui/BrandLogo";
+import LayerMultiSelect from "./ui/LayerMultiSelect";
 
 type TabType = "map" | "list" | "report" | "settings";
 
@@ -308,94 +309,47 @@ export default function GisApp({ initialUser }: GisAppProps) {
           </div>
         </div>
 
-        {/* Mobile Search + Filter Strip */}
+        {/* Search + Same-Row Layer Multi-Select & Phase Selector */}
         {(activeTab === "map" || activeTab === "list") && (
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <div className="md:hidden relative flex-1 min-w-[160px]">
+          <div className="mt-2 flex flex-col sm:flex-row sm:items-center gap-2">
+            <div className="md:hidden relative w-full sm:flex-1">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="ค้นหารหัส / สถานที่..."
-                className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs outline-none"
+                className="w-full h-8 pl-8 pr-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs outline-none"
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
-              <button
-                type="button"
-                onClick={handleToggleAllLayers}
-                aria-pressed={allLayersOn}
-                className={`px-2.5 py-1.5 rounded-xl inline-flex items-center gap-1.5 border transition ${
-                  allLayersOn
-                    ? "bg-slate-900 dark:bg-white border-slate-900 dark:border-white text-white dark:text-slate-900 shadow-xs"
-                    : "bg-slate-100 dark:bg-slate-800 border-slate-200/80 dark:border-slate-700 text-slate-500 dark:text-slate-400"
-                }`}
-              >
-                <span
-                  className={`w-2 h-2 rounded-full ${
-                    allLayersOn ? "bg-emerald-400 dark:bg-emerald-500" : "bg-slate-400/60"
-                  }`}
-                />
-                <span>ทั้งหมด</span>
-              </button>
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <LayerMultiSelect
+                showCctv={showCctv}
+                showNode={showNode}
+                showRoutes={showRoutes}
+                cctvCount={totalCctvCount}
+                nodeCount={totalNodeCount}
+                routeCount={filteredRoutes.length}
+                onToggleCctv={() => setShowCctv((prev) => !prev)}
+                onToggleNode={() => setShowNode((prev) => !prev)}
+                onToggleRoutes={() => setShowRoutes((prev) => !prev)}
+                onToggleAll={handleToggleAllLayers}
+              />
 
-              <button
-                type="button"
-                onClick={() => setShowCctv((prev) => !prev)}
-                aria-pressed={showCctv}
-                className={`px-2.5 py-1.5 rounded-xl inline-flex items-center gap-1.5 border transition ${
-                  showCctv
-                    ? "bg-lime-500 border-lime-500 text-white shadow-xs"
-                    : "bg-slate-100 dark:bg-slate-800 border-slate-200/80 dark:border-slate-700 text-slate-500 dark:text-slate-400"
-                }`}
+              <select
+                value={phaseFilter}
+                onChange={(e) => setPhaseFilter(e.target.value)}
+                className="flex-1 sm:flex-initial h-8 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 outline-none"
               >
-                <Camera className="w-3.5 h-3.5" />
-                <span>CCTV ({totalCctvCount})</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowNode((prev) => !prev)}
-                aria-pressed={showNode}
-                className={`px-2.5 py-1.5 rounded-xl inline-flex items-center gap-1.5 border transition ${
-                  showNode
-                    ? "bg-sky-600 border-sky-600 text-white shadow-xs"
-                    : "bg-slate-100 dark:bg-slate-800 border-slate-200/80 dark:border-slate-700 text-slate-500 dark:text-slate-400"
-                }`}
-              >
-                <Server className="w-3.5 h-3.5" />
-                <span>Node ({totalNodeCount})</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowRoutes((prev) => !prev)}
-                aria-pressed={showRoutes}
-                className={`px-2.5 py-1.5 rounded-xl inline-flex items-center gap-1.5 border transition ${
-                  showRoutes
-                    ? "bg-orange-500 border-orange-500 text-white shadow-xs"
-                    : "bg-slate-100 dark:bg-slate-800 border-slate-200/80 dark:border-slate-700 text-slate-500 dark:text-slate-400"
-                }`}
-              >
-                <Cable className="w-3.5 h-3.5" />
-                <span>แนวสาย ({filteredRoutes.length})</span>
-              </button>
+                <option value="all">ทุกเฟส</option>
+                {PHASE_OPTIONS.map((p) => (
+                  <option key={p.value} value={p.value}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
             </div>
-
-            <select
-              value={phaseFilter}
-              onChange={(e) => setPhaseFilter(e.target.value)}
-              className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-200 outline-none"
-            >
-              <option value="all">ทุกเฟส</option>
-              {PHASE_OPTIONS.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
           </div>
         )}
       </header>

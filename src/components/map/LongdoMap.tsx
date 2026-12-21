@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { LocateFixed, Maximize2, Minus, Plus } from "lucide-react";
 import CameraDetailPanel from "@/components/camera/CameraDetailPanel";
+import DraggableMapPopup from "@/components/map/DraggableMapPopup";
 import RouteDetailPanel from "@/components/route/RouteDetailPanel";
 import { APP_CONFIG } from "@/lib/constants";
 import type { CameraItem, RouteItem } from "@/lib/types";
@@ -109,14 +109,10 @@ export default function LongdoMap({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const routeMapRef = useRef<Map<any, RouteItem>>(new Map());
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const popupRef = useRef<any>(null);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const userMarkerRef = useRef<any>(null);
 
   const [mapReady, setMapReady] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
-  const [popupEl, setPopupEl] = useState<HTMLElement | null>(null);
-  const [routeClickPos, setRouteClickPos] = useState<{ lon: number; lat: number } | null>(null);
 
   const onSelectCameraRef = useRef(onSelectCamera);
   onSelectCameraRef.current = onSelectCamera;
@@ -155,7 +151,6 @@ export default function LongdoMap({
         map.Event.bind("overlayClick", (overlay: any) => {
           const camera = markerMapRef.current.get(overlay);
           if (camera) {
-            setRouteClickPos(null);
             onSelectRouteRef.current(null);
             onSelectCameraRef.current(camera);
             return;
@@ -164,9 +159,7 @@ export default function LongdoMap({
           if (route) {
             const clickLoc = map.location(window.longdo.LocationMode.Pointer);
             if (clickLoc && typeof clickLoc.lat === "number" && typeof clickLoc.lon === "number") {
-              setRouteClickPos({ lon: clickLoc.lon, lat: clickLoc.lat });
-            } else {
-              setRouteClickPos(null);
+              map.location({ lon: clickLoc.lon, lat: clickLoc.lat }, true);
             }
             onSelectCameraRef.current(null);
             onSelectRouteRef.current(route);
@@ -262,58 +255,6 @@ export default function LongdoMap({
     });
   }, [items, routes, showRoutes, selectedId, selectedRouteId, mapReady]);
 
-  // Anchor Longdo Popup near clicked pin OR exact clicked point on route
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!mapReady || !map || !window.longdo) return;
-
-    if (popupRef.current) {
-      map.Overlays.remove(popupRef.current);
-      popupRef.current = null;
-    }
-    setPopupEl(null);
-
-    let anchor: { lon: number; lat: number } | null = null;
-    if (selectedCamera) {
-      anchor = { lon: selectedCamera.lng, lat: selectedCamera.lat };
-    } else if (selectedRoute && selectedRoute.path.length > 0) {
-      if (routeClickPos) {
-        anchor = routeClickPos;
-      } else {
-        const mid = selectedRoute.path[Math.floor(selectedRoute.path.length / 2)];
-        anchor = { lon: mid[1], lat: mid[0] };
-      }
-    }
-
-    if (!anchor) return;
-
-    const portalId = `longdo-react-popup-${Date.now()}`;
-    const popup = new window.longdo.Popup(anchor, {
-      html: `<div id="${portalId}"></div>`,
-      closable: false,
-    });
-
-    popupRef.current = popup;
-    map.Overlays.add(popup);
-
-    let attempts = 0;
-    let rafId = 0;
-    const findPortalTarget = () => {
-      const el = document.getElementById(portalId);
-      if (el) {
-        setPopupEl(el);
-      } else if (attempts < 30) {
-        attempts++;
-        rafId = requestAnimationFrame(findPortalTarget);
-      }
-    };
-    rafId = requestAnimationFrame(findPortalTarget);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-    };
-  }, [selectedCamera, selectedRoute, routeClickPos, mapReady]);
-
   // Pan to focus target when triggered
   useEffect(() => {
     const map = mapRef.current;
@@ -399,30 +340,27 @@ export default function LongdoMap({
     <div className="relative w-full h-full bg-slate-200 dark:bg-slate-900">
       <div ref={containerRef} className="w-full h-full" />
 
-      {selectedCamera &&
-        popupEl &&
-        createPortal(
+      {selectedCamera && (
+        <DraggableMapPopup resetKey={`cam-${selectedCamera.id}`}>
           <CameraDetailPanel
             camera={selectedCamera}
             onClose={() => onSelectCamera(null)}
             onEdit={onEditCamera}
             onDeleted={onDeletedCamera}
-          />,
-          popupEl
-        )}
+          />
+        </DraggableMapPopup>
+      )}
 
-      {!selectedCamera &&
-        selectedRoute &&
-        popupEl &&
-        createPortal(
+      {!selectedCamera && selectedRoute && (
+        <DraggableMapPopup resetKey={`route-${selectedRoute.id}`}>
           <RouteDetailPanel
             route={selectedRoute}
             onClose={() => onSelectRoute(null)}
             onEdit={onEditRoute}
             onDeleted={onDeletedRoute}
-          />,
-          popupEl
-        )}
+          />
+        </DraggableMapPopup>
+      )}
 
       {mapError && (
         <div className="absolute inset-0 flex items-center justify-center bg-slate-100/90 dark:bg-slate-900/90 p-6 z-20">
