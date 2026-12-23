@@ -37,6 +37,8 @@ export default function MiniLocationPickerMap({
 
   const onChangeRef = useRef(onChangeCoords);
   onChangeRef.current = onChangeCoords;
+  const lastEmittedRef = useRef<{ lat: number; lng: number } | null>(null);
+  const isDraggingMapRef = useRef(false);
 
   const hasCoords =
     lat !== null &&
@@ -80,23 +82,40 @@ export default function MiniLocationPickerMap({
       markerRef.current = marker;
       map.Overlays.add(marker);
 
+      // Track map pan/drag so releasing a pan does not accidentally fire a click
+      map.Event.bind("drag", () => {
+        isDraggingMapRef.current = true;
+      });
+      map.Event.bind("drop", () => {
+        setTimeout(() => {
+          isDraggingMapRef.current = false;
+        }, 150);
+      });
+
       // Update coordinates when marker is dragged
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       map.Event.bind("overlayDrop", (overlay: any) => {
         if (overlay === markerRef.current) {
           const loc = overlay.location();
           if (loc) {
-            onChangeRef.current(loc.lat, loc.lon);
+            const nextLat = Number(loc.lat.toFixed(6));
+            const nextLng = Number(loc.lon.toFixed(6));
+            lastEmittedRef.current = { lat: nextLat, lng: nextLng };
+            onChangeRef.current(nextLat, nextLng);
           }
         }
       });
 
-      // Also allow clicking/tapping anywhere on the mini map to move the pin
+      // Allow clicking/tapping anywhere on the mini map to move the pin (without snapping/locking pan)
       map.Event.bind("click", () => {
+        if (isDraggingMapRef.current) return;
         const loc = map.location(window.longdo.LocationMode.Pointer);
         if (loc && markerRef.current) {
-          markerRef.current.move({ lon: loc.lon, lat: loc.lat }, true);
-          onChangeRef.current(loc.lat, loc.lon);
+          const nextLat = Number(loc.lat.toFixed(6));
+          const nextLng = Number(loc.lon.toFixed(6));
+          lastEmittedRef.current = { lat: nextLat, lng: nextLng };
+          markerRef.current.move({ lon: nextLng, lat: nextLat }, false);
+          onChangeRef.current(nextLat, nextLng);
         }
       });
 
@@ -152,6 +171,15 @@ export default function MiniLocationPickerMap({
       markerRef.current = nextMarker;
       map.Overlays.add(nextMarker);
     } else if (hasCoords) {
+      // Skip recentering if this coordinate update came from clicking/dragging inside this map
+      const last = lastEmittedRef.current;
+      const isInternalChange =
+        last !== null &&
+        Math.abs(last.lat - (lat as number)) < 0.000005 &&
+        Math.abs(last.lng - (lng as number)) < 0.000005;
+
+      if (isInternalChange) return;
+
       const current = marker.location();
       const moved =
         !current ||
@@ -159,7 +187,7 @@ export default function MiniLocationPickerMap({
         Math.abs(current.lon - target.lon) > 0.00001;
 
       if (moved) {
-        marker.move(target, true);
+        marker.move(target, false);
         map.location(target, true);
       }
     }
