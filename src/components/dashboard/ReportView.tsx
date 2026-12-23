@@ -10,6 +10,7 @@ import {
   Printer,
   Server,
 } from "lucide-react";
+import LayerMultiSelect from "@/components/ui/LayerMultiSelect";
 import {
   APP_CONFIG,
   CABLE_TYPE_OPTIONS,
@@ -26,8 +27,11 @@ interface ReportViewProps {
 
 export default function ReportView({ items, routes = [] }: ReportViewProps) {
   const [selectedPhase, setSelectedPhase] = useState("all");
+  const [showCctv, setShowCctv] = useState(true);
+  const [showNode, setShowNode] = useState(true);
+  const [showRoutes, setShowRoutes] = useState(true);
 
-  const filteredItems = useMemo(
+  const phaseItems = useMemo(
     () =>
       selectedPhase === "all"
         ? items
@@ -35,13 +39,54 @@ export default function ReportView({ items, routes = [] }: ReportViewProps) {
     [items, selectedPhase]
   );
 
-  const filteredRoutes = useMemo(
+  const phaseRoutes = useMemo(
     () =>
       selectedPhase === "all"
         ? routes
         : routes.filter((r) => r.phase === selectedPhase),
     [routes, selectedPhase]
   );
+
+  const phaseCctvCount = useMemo(
+    () => phaseItems.filter((i) => i.type === "cctv").length,
+    [phaseItems]
+  );
+  const phaseNodeCount = useMemo(
+    () => phaseItems.filter((i) => i.type === "node").length,
+    [phaseItems]
+  );
+
+  const filteredItems = useMemo(
+    () =>
+      phaseItems.filter((i) => {
+        if (i.type === "cctv" && !showCctv) return false;
+        if (i.type === "node" && !showNode) return false;
+        return true;
+      }),
+    [phaseItems, showCctv, showNode]
+  );
+
+  const filteredRoutes = useMemo(
+    () => (showRoutes ? phaseRoutes : []),
+    [phaseRoutes, showRoutes]
+  );
+
+  const allTypesOn = showCctv && showNode && showRoutes;
+  const handleToggleAllTypes = () => {
+    const next = !allTypesOn;
+    setShowCctv(next);
+    setShowNode(next);
+    setShowRoutes(next);
+  };
+
+  const selectedTypesLabel = useMemo(() => {
+    if (allTypesOn) return "ทุกประเภท";
+    const labels: string[] = [];
+    if (showCctv) labels.push("กล้อง CCTV");
+    if (showNode) labels.push("ตู้ Node");
+    if (showRoutes) labels.push("แนวสายสัญญาณ");
+    return labels.length > 0 ? labels.join(", ") : "ไม่ได้เลือกประเภท";
+  }, [allTypesOn, showCctv, showNode, showRoutes]);
 
   const cctvCount = useMemo(
     () => filteredItems.filter((i) => i.type === "cctv").length,
@@ -193,7 +238,9 @@ export default function ReportView({ items, routes = [] }: ReportViewProps) {
           <h1 className="text-lg font-bold text-slate-900">{APP_CONFIG.appTitle}</h1>
           <p className="text-sm text-slate-700">{APP_CONFIG.organizationName}</p>
           <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
-            <span>ขอบเขตข้อมูล: {selectedPhaseLabel}</span>
+            <span>
+              ขอบเขตข้อมูล: {selectedPhaseLabel} · ประเภท: {selectedTypesLabel}
+            </span>
             <span>
               พิมพ์เมื่อ:{" "}
               {new Date().toLocaleDateString("th-TH", {
@@ -214,18 +261,39 @@ export default function ReportView({ items, routes = [] }: ReportViewProps) {
               รายงานสรุปข้อมูลสารสนเทศภูมิศาสตร์
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              ขอบเขตข้อมูล: <span className="font-semibold text-sky-600 dark:text-sky-400">{selectedPhaseLabel}</span>
+              ขอบเขตข้อมูล:{" "}
+              <span className="font-semibold text-sky-600 dark:text-sky-400">
+                {selectedPhaseLabel}
+              </span>{" "}
+              · ประเภท:{" "}
+              <span className="font-semibold text-slate-700 dark:text-slate-200">
+                {selectedTypesLabel}
+              </span>
             </p>
           </div>
 
           <div className="no-print flex flex-wrap items-center gap-2">
+            {/* Device Type Multi-Select Filter */}
+            <LayerMultiSelect
+              showCctv={showCctv}
+              showNode={showNode}
+              showRoutes={showRoutes}
+              cctvCount={phaseCctvCount}
+              nodeCount={phaseNodeCount}
+              routeCount={phaseRoutes.length}
+              onToggleCctv={() => setShowCctv((prev) => !prev)}
+              onToggleNode={() => setShowNode((prev) => !prev)}
+              onToggleRoutes={() => setShowRoutes((prev) => !prev)}
+              onToggleAll={handleToggleAllTypes}
+            />
+
             {/* Phase Filter */}
-            <div className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+            <div className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
               <Filter className="w-3.5 h-3.5 text-slate-400" />
               <select
                 value={selectedPhase}
                 onChange={(e) => setSelectedPhase(e.target.value)}
-                className="bg-transparent text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+                className="bg-transparent text-[11px] font-semibold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
               >
                 <option value="all">ทุกเฟส</option>
                 {PHASE_OPTIONS.map((p) => (
@@ -321,9 +389,12 @@ export default function ReportView({ items, routes = [] }: ReportViewProps) {
           ) : (
             <div className="space-y-4">
               {phaseEntries.map(([phase, counts]) => {
+                const routesOnly = filteredItems.length === 0 && filteredRoutes.length > 0;
                 const pct = filteredItems.length
                   ? Math.round((counts.total / filteredItems.length) * 100)
-                  : 0;
+                  : filteredRoutes.length
+                    ? Math.round((counts.routes / filteredRoutes.length) * 100)
+                    : 0;
                 return (
                   <div key={phase}>
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs mb-1.5">
@@ -331,18 +402,24 @@ export default function ReportView({ items, routes = [] }: ReportViewProps) {
                         {getPhaseLabel(phase)}
                       </span>
                       <span className="text-slate-500 dark:text-slate-400">
-                        CCTV {counts.cctv} · Node {counts.node} (รวม {counts.total})
+                        {!routesOnly && (
+                          <>CCTV {counts.cctv} · Node {counts.node} (รวม {counts.total})</>
+                        )}
                         {counts.routes > 0 && (
                           <span className="text-orange-600 dark:text-orange-400 font-medium">
-                            {" "}
-                            · แนวสาย {counts.routes} เส้น ({formatDistance(counts.routeMeters)})
+                            {!routesOnly ? " · " : ""}
+                            แนวสาย {counts.routes} เส้น ({formatDistance(counts.routeMeters)})
                           </span>
                         )}
                       </span>
                     </div>
                     <div className="h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-lime-500 to-sky-500"
+                        className={`h-full rounded-full ${
+                          routesOnly
+                            ? "bg-gradient-to-r from-orange-500 to-amber-400"
+                            : "bg-gradient-to-r from-lime-500 to-sky-500"
+                        }`}
                         style={{ width: `${pct}%` }}
                       />
                     </div>
