@@ -22,7 +22,7 @@ export default function DraggableMapPopup({
     originY: number;
   } | null>(null);
 
-  // Reset position to near the centered pin whenever a new item is selected
+  // Reset position beside the selected pin whenever a new item is selected
   useEffect(() => {
     setOffset({ x: 0, y: 0 });
   }, [resetKey]);
@@ -61,15 +61,20 @@ export default function DraggableMapPopup({
   };
 
   return (
+    /* Anchor beside the centered pin:
+       - Desktop (sm+): right side of pin (28px gap) so pin is never covered
+       - Mobile (<sm): just below pin tip (14px gap) so full pin above stays visible */
     <div
-      style={{
-        transform: `translate(calc(-50% + ${offset.x}px), calc(-50% - 16px + ${offset.y}px))`,
-      }}
       onMouseDown={(e) => e.stopPropagation()}
       onTouchStart={(e) => e.stopPropagation()}
-      className="absolute left-1/2 top-1/2 z-30 pointer-events-auto max-w-[calc(100vw-24px)]"
+      className="absolute z-30 pointer-events-auto max-w-[calc(100vw-24px)] left-1/2 top-[calc(50%+14px)] -translate-x-1/2 sm:left-[calc(50%+28px)] sm:top-1/2 sm:translate-x-0 sm:-translate-y-1/2"
     >
-      <div className="relative flex flex-col items-center">
+      <div
+        style={{
+          transform: `translate(${offset.x}px, ${offset.y}px)`,
+        }}
+        className="relative flex flex-col items-center"
+      >
         {/* Draggable Handle Pill */}
         <div
           onPointerDown={handlePointerDown}

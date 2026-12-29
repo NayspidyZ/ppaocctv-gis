@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { LocateFixed, Maximize2, Minus, Plus } from "lucide-react";
 import CameraDetailPanel from "@/components/camera/CameraDetailPanel";
 import DraggableMapPopup from "@/components/map/DraggableMapPopup";
+import MapStyleToggle from "@/components/map/MapStyleToggle";
 import RouteDetailPanel from "@/components/route/RouteDetailPanel";
 import { APP_CONFIG } from "@/lib/constants";
+import { applyMapBaseLayer, type MapStyleType } from "@/lib/map-layers";
 import type { CameraItem, RouteItem } from "@/lib/types";
 
 declare global {
@@ -113,6 +115,7 @@ export default function LongdoMap({
 
   const [mapReady, setMapReady] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
+  const [mapStyle, setMapStyle] = useState<MapStyleType>("normal");
 
   const onSelectCameraRef = useRef(onSelectCamera);
   onSelectCameraRef.current = onSelectCamera;
@@ -255,6 +258,12 @@ export default function LongdoMap({
     });
   }, [items, routes, showRoutes, selectedId, selectedRouteId, mapReady]);
 
+  // Apply base map style (normal / satellite / dark)
+  useEffect(() => {
+    if (!mapReady || !mapRef.current) return;
+    applyMapBaseLayer(mapRef.current, mapStyle);
+  }, [mapStyle, mapReady]);
+
   // Pan to focus target when triggered
   useEffect(() => {
     const map = mapRef.current;
@@ -373,8 +382,13 @@ export default function LongdoMap({
         </div>
       )}
 
+      {/* Map Style Switcher (Normal / Satellite / Dark) */}
+      <div className="absolute right-3 md:right-4 top-3 md:top-4 z-10">
+        <MapStyleToggle value={mapStyle} onChange={setMapStyle} />
+      </div>
+
       {/* Floating Map Controls */}
-      <div className="absolute right-3 md:right-4 top-20 md:top-24 flex flex-col gap-2 z-10">
+      <div className="absolute right-3 md:right-4 top-16 md:top-18 flex flex-col gap-2 z-10">
         <button
           onClick={handleZoomIn}
           title="ขยายแผนที่"

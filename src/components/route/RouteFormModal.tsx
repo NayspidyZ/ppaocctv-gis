@@ -13,6 +13,7 @@ import {
   Undo2,
   X,
 } from "lucide-react";
+import MapStyleToggle from "@/components/map/MapStyleToggle";
 import {
   APP_CONFIG,
   CABLE_TYPE_OPTIONS,
@@ -22,6 +23,7 @@ import {
   ROUTE_COLOR_PRESETS,
 } from "@/lib/constants";
 import { parseGeoFile, type ParsedRouteCandidate } from "@/lib/geo-import";
+import { applyMapBaseLayer, type MapStyleType } from "@/lib/map-layers";
 import { confirmDelete, showErrorAlert, showSuccessAlert } from "@/lib/swal";
 import type { CableType, CameraItem, LineStyle, RouteItem } from "@/lib/types";
 
@@ -64,6 +66,7 @@ export default function RouteFormModal({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const vertexMapRef = useRef<Map<any, number>>(new Map());
   const [mapReady, setMapReady] = useState(false);
+  const [mapStyle, setMapStyle] = useState<MapStyleType>("normal");
   const modeRef = useRef(mode);
   modeRef.current = mode;
   const drawToolRef = useRef(drawTool);
@@ -190,6 +193,12 @@ export default function RouteFormModal({
 
     return () => cancelAnimationFrame(rafId);
   }, [open, mapKey, editingRoute]);
+
+  // Apply base map style (normal / satellite / dark)
+  useEffect(() => {
+    if (!mapReady || !mapRef.current) return;
+    applyMapBaseLayer(mapRef.current, mapStyle);
+  }, [mapStyle, mapReady]);
 
   // Fit bounds once when editing an existing route
   useEffect(() => {
@@ -616,6 +625,9 @@ export default function RouteFormModal({
 
             <div className="relative h-60 sm:h-72 w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
               <div ref={mapContainerRef} className="w-full h-full" />
+              <div className="absolute top-2 right-2 z-10">
+                <MapStyleToggle value={mapStyle} onChange={setMapStyle} compact />
+              </div>
             </div>
 
             {mode === "draw" && (

@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import MapStyleToggle from "@/components/map/MapStyleToggle";
 import { APP_CONFIG } from "@/lib/constants";
+import { applyMapBaseLayer, type MapStyleType } from "@/lib/map-layers";
 import type { DeviceType } from "@/lib/types";
 
 interface MiniLocationPickerMapProps {
@@ -34,6 +36,7 @@ export default function MiniLocationPickerMap({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const markerRef = useRef<any>(null);
   const [mapReady, setMapReady] = useState(false);
+  const [mapStyle, setMapStyle] = useState<MapStyleType>("normal");
 
   const onChangeRef = useRef(onChangeCoords);
   onChangeRef.current = onChangeCoords;
@@ -63,7 +66,7 @@ export default function MiniLocationPickerMap({
         placeholder: containerRef.current,
         language: "th",
         location: initialLocation,
-        zoom: hasCoords ? 16 : APP_CONFIG.defaultZoom,
+        zoom: hasCoords ? 17 : APP_CONFIG.defaultZoom,
       });
 
       map.Ui.DPad.visible(false);
@@ -189,9 +192,18 @@ export default function MiniLocationPickerMap({
       if (moved) {
         marker.move(target, false);
         map.location(target, true);
+        if (map.zoom() < 16) {
+          map.zoom(17, true);
+        }
       }
     }
   }, [lat, lng, hasCoords, deviceType, mapReady]);
+
+  // Apply base map style (normal / satellite / dark)
+  useEffect(() => {
+    if (!mapReady || !mapRef.current) return;
+    applyMapBaseLayer(mapRef.current, mapStyle);
+  }, [mapStyle, mapReady]);
 
   if (!mapKey) return null;
 
@@ -199,6 +211,9 @@ export default function MiniLocationPickerMap({
     <div className="space-y-1.5">
       <div className="relative h-48 sm:h-52 w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
         <div ref={containerRef} className="w-full h-full" />
+        <div className="absolute top-2 right-2 z-10">
+          <MapStyleToggle value={mapStyle} onChange={setMapStyle} compact />
+        </div>
       </div>
       <p className="text-[11px] text-slate-400">
         ลากหมุดหรือคลิก/แตะบนแผนที่เพื่อปรับตำแหน่งพิกัด GPS ได้ทันที
