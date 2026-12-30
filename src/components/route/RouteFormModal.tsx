@@ -625,7 +625,7 @@ export default function RouteFormModal({
 
             <div className="relative h-60 sm:h-72 w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
               <div ref={mapContainerRef} className="w-full h-full" />
-              <div className="absolute top-2 right-2 z-10">
+              <div className="absolute top-2 left-2 z-10">
                 <MapStyleToggle value={mapStyle} onChange={setMapStyle} compact />
               </div>
             </div>

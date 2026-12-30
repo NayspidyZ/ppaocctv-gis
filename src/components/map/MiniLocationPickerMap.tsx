@@ -11,6 +11,9 @@ interface MiniLocationPickerMapProps {
   lng: number | null;
   deviceType: DeviceType;
   onChangeCoords: (lat: number, lng: number) => void;
+  heightClass?: string;
+  focusSignal?: number;
+  showHint?: boolean;
 }
 
 function createPickerPinSvg(type: DeviceType): string {
@@ -29,6 +32,9 @@ export default function MiniLocationPickerMap({
   lng,
   deviceType,
   onChangeCoords,
+  heightClass = "h-60 sm:h-72",
+  focusSignal = 0,
+  showHint = true,
 }: MiniLocationPickerMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -205,19 +211,33 @@ export default function MiniLocationPickerMap({
     applyMapBaseLayer(mapRef.current, mapStyle);
   }, [mapStyle, mapReady]);
 
+  // Explicit recenter trigger from parent toolbar ("ไปที่หมุด")
+  useEffect(() => {
+    if (!mapReady || !mapRef.current || !focusSignal || !hasCoords) return;
+    mapRef.current.location({ lon: lng as number, lat: lat as number }, true);
+    if (mapRef.current.zoom() < 16) {
+      mapRef.current.zoom(17, true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusSignal]);
+
   if (!mapKey) return null;
 
   return (
     <div className="space-y-1.5">
-      <div className="relative h-48 sm:h-52 w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
+      <div
+        className={`relative ${heightClass} w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800`}
+      >
         <div ref={containerRef} className="w-full h-full" />
-        <div className="absolute top-2 right-2 z-10">
+        <div className="absolute top-2 left-2 z-10">
           <MapStyleToggle value={mapStyle} onChange={setMapStyle} compact />
         </div>
       </div>
-      <p className="text-[11px] text-slate-400">
-        ลากหมุดหรือคลิก/แตะบนแผนที่เพื่อปรับตำแหน่งพิกัด GPS ได้ทันที
-      </p>
+      {showHint && (
+        <p className="text-[11px] text-slate-400">
+          ลากหมุดหรือคลิก/แตะบนแผนที่เพื่อปรับตำแหน่งพิกัด GPS ได้ทันที
+        </p>
+      )}
     </div>
   );
 }

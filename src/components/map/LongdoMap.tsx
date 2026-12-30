@@ -382,8 +382,8 @@ export default function LongdoMap({
         </div>
       )}
 
-      {/* Map Style Switcher (Normal / Satellite / Dark) */}
-      <div className="absolute right-3 md:right-4 top-3 md:top-4 z-10">
+      {/* Map Style Switcher (Normal / Satellite / Dark) — offset left of Longdo's Fullscreen button */}
+      <div className="absolute right-14 top-3 md:top-3.5 z-10">
         <MapStyleToggle value={mapStyle} onChange={setMapStyle} />
       </div>
 

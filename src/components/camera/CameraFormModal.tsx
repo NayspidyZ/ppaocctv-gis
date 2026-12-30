@@ -1,7 +1,15 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { Camera, ImagePlus, LocateFixed, Server, Trash2, X } from "lucide-react";
+import {
+  Camera,
+  Crosshair,
+  ImagePlus,
+  LocateFixed,
+  Server,
+  Trash2,
+  X,
+} from "lucide-react";
 import MiniLocationPickerMap from "@/components/map/MiniLocationPickerMap";
 import { compressImageFile, PHASE_OPTIONS } from "@/lib/constants";
 import { confirmDelete, showErrorAlert, showSuccessAlert } from "@/lib/swal";
@@ -28,6 +36,7 @@ export default function CameraFormModal({
   const [locationDetails, setLocationDetails] = useState("");
   const [phase, setPhase] = useState("53");
   const [gps, setGps] = useState("");
+  const [focusSignal, setFocusSignal] = useState(0);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [imagePayload, setImagePayload] = useState<{
     base64: string;
@@ -41,6 +50,7 @@ export default function CameraFormModal({
     if (!open) return;
     setError(null);
     setImagePayload(null);
+    setFocusSignal(0);
 
     if (editingCamera) {
       setDeviceType(editingCamera.type);
@@ -63,6 +73,8 @@ export default function CameraFormModal({
 
   if (!open) return null;
 
+  const isCctv = deviceType === "cctv";
+
   const parsedCoords = (() => {
     const parts = gps.split(",");
     if (parts.length < 2) return { lat: null, lng: null };
@@ -71,6 +83,11 @@ export default function CameraFormModal({
     if (Number.isNaN(lat) || Number.isNaN(lng)) return { lat: null, lng: null };
     return { lat, lng };
   })();
+
+  const hasValidCoords =
+    parsedCoords.lat !== null &&
+    parsedCoords.lng !== null &&
+    (parsedCoords.lat !== 0 || parsedCoords.lng !== 0);
 
   const handleGetGps = () => {
     if (!navigator.geolocation) {
@@ -170,19 +187,31 @@ export default function CameraFormModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4">
-      <div className="w-full sm:max-w-lg max-h-[92vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-        {/* Header */}
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/65 p-0 sm:p-4">
+      <div className="w-full sm:max-w-3xl max-h-[94vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+        {/* Header (matched to RouteFormModal) */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
-          <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">
-              {editingCamera ? "แก้ไขข้อมูลจุดติดตั้ง" : "เพิ่มจุดติดตั้งใหม่"}
-            </h2>
-            <p className="text-xs text-slate-400">
-              บันทึกข้อมูลลง Google Sheets และรูปภาพลง Google Drive
-            </p>
+          <div className="flex items-center gap-2.5">
+            <div
+              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                isCctv
+                  ? "bg-lime-100 dark:bg-lime-950/60 text-lime-600 dark:text-lime-400"
+                  : "bg-sky-100 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400"
+              }`}
+            >
+              {isCctv ? <Camera className="w-5 h-5" /> : <Server className="w-5 h-5" />}
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                {editingCamera ? "แก้ไขข้อมูลจุดติดตั้ง" : "เพิ่มจุดติดตั้งใหม่"}
+              </h2>
+              <p className="text-xs text-slate-400">
+                ลากหมุด คลิกบนแผนที่ หรือกดดึง GPS เพื่อกำหนดตำแหน่งจุดติดตั้ง
+              </p>
+            </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
@@ -198,39 +227,112 @@ export default function CameraFormModal({
             </div>
           )}
 
-          {/* Type Selector */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">
-              ประเภทอุปกรณ์
-            </label>
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => setDeviceType("cctv")}
-                className={`py-2.5 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition ${
-                  deviceType === "cctv"
-                    ? "bg-lime-50 dark:bg-lime-950/40 border-lime-500 text-lime-700 dark:text-lime-300"
-                    : "border-slate-200 dark:border-slate-700 text-slate-500"
-                }`}
+          {/* Map-First Section + GPS Toolbar */}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 flex-1 min-w-[220px]">
+                <input
+                  type="text"
+                  required
+                  value={gps}
+                  onChange={(e) => setGps(e.target.value)}
+                  placeholder="พิกัด GPS เช่น 7.890590, 98.398100"
+                  className="flex-1 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-sky-500/40"
+                />
+                <button
+                  type="button"
+                  onClick={handleGetGps}
+                  title="ดึงพิกัดปัจจุบัน"
+                  className="px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-semibold inline-flex items-center gap-1 shadow-xs transition shrink-0"
+                >
+                  <LocateFixed className="w-3.5 h-3.5" />
+                  <span>ดึง GPS</span>
+                </button>
+              </div>
+
+              {hasValidCoords && (
+                <button
+                  type="button"
+                  onClick={() => setFocusSignal((n) => n + 1)}
+                  title="ซูมกลับไปที่หมุด"
+                  className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-semibold inline-flex items-center gap-1 transition shrink-0"
+                >
+                  <Crosshair className="w-3.5 h-3.5 text-sky-500" />
+                  <span>ไปที่หมุด</span>
+                </button>
+              )}
+            </div>
+
+            <MiniLocationPickerMap
+              lat={parsedCoords.lat}
+              lng={parsedCoords.lng}
+              deviceType={deviceType}
+              heightClass="h-60 sm:h-72"
+              focusSignal={focusSignal}
+              showHint={false}
+              onChangeCoords={(newLat, newLng) =>
+                setGps(`${newLat.toFixed(6)}, ${newLng.toFixed(6)}`)
+              }
+            />
+
+            <p className="text-[11px] text-slate-400">
+              ลากหมุดหรือคลิก/แตะบนแผนที่เพื่อปรับตำแหน่งพิกัด GPS ได้ทันที (สามารถสลับดูภาพถ่ายดาวเทียมที่มุมขวาบน)
+            </p>
+          </div>
+
+          {/* Row 1: Device Type + Phase Dropdown */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                ประเภทอุปกรณ์
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDeviceType("cctv")}
+                  className={`py-2 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
+                    deviceType === "cctv"
+                      ? "bg-lime-500 border-lime-500 text-white shadow-xs"
+                      : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                  }`}
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                  กล้อง CCTV
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDeviceType("node")}
+                  className={`py-2 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
+                    deviceType === "node"
+                      ? "bg-sky-600 border-sky-600 text-white shadow-xs"
+                      : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                  }`}
+                >
+                  <Server className="w-3.5 h-3.5" />
+                  ตู้ Node
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                เฟสโครงการ
+              </label>
+              <select
+                value={phase}
+                onChange={(e) => setPhase(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold outline-none h-[38px]"
               >
-                <Camera className="w-4 h-4" />
-                กล้อง CCTV
-              </button>
-              <button
-                type="button"
-                onClick={() => setDeviceType("node")}
-                className={`py-2.5 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition ${
-                  deviceType === "node"
-                    ? "bg-sky-50 dark:bg-sky-950/40 border-sky-500 text-sky-700 dark:text-sky-300"
-                    : "border-slate-200 dark:border-slate-700 text-slate-500"
-                }`}
-              >
-                <Server className="w-4 h-4" />
-                ตู้ Node
-              </button>
+                {PHASE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 
+          {/* Row 2: Device ID + Location Name */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
@@ -261,101 +363,52 @@ export default function CameraFormModal({
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
-              รายละเอียดสถานที่
-            </label>
-            <textarea
-              rows={2}
-              value={locationDetails}
-              onChange={(e) => setLocationDetails(e.target.value)}
-              placeholder="เช่น เสาไฟฟ้าฝั่งซ้ายหน้าศูนย์บริการนักท่องเที่ยว"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-sky-500/40 resize-none"
-            />
-          </div>
-
-          {/* Phase Grid */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">
-              เฟสโครงการ
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {PHASE_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => setPhase(opt.value)}
-                  className={`py-2 px-2.5 rounded-xl border text-xs font-medium transition ${
-                    phase === opt.value
-                      ? "bg-sky-600 border-sky-600 text-white"
-                      : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* GPS */}
-          <div className="space-y-2.5">
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
-              พิกัด GPS (ละติจูด, ลองจิจูด) <span className="text-rose-500">*</span>
-            </label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                required
-                value={gps}
-                onChange={(e) => setGps(e.target.value)}
-                placeholder="เช่น 7.890590, 98.398100"
-                className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono outline-none focus:ring-2 focus:ring-sky-500/40"
+          {/* Row 3: Details (Left) + Photo Upload (Right) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                รายละเอียดสถานที่
+              </label>
+              <textarea
+                rows={4}
+                value={locationDetails}
+                onChange={(e) => setLocationDetails(e.target.value)}
+                placeholder="เช่น เสาไฟฟ้าฝั่งซ้ายหน้าศูนย์บริการนักท่องเที่ยว"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none focus:ring-2 focus:ring-sky-500/40 resize-none"
               />
-              <button
-                type="button"
-                onClick={handleGetGps}
-                title="ดึงพิกัดปัจจุบัน"
-                className="px-3.5 py-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-800 hover:bg-sky-100 flex items-center gap-1.5 text-xs font-semibold transition shrink-0"
-              >
-                <LocateFixed className="w-4 h-4" />
-                ดึง GPS
-              </button>
             </div>
 
-            <MiniLocationPickerMap
-              lat={parsedCoords.lat}
-              lng={parsedCoords.lng}
-              deviceType={deviceType}
-              onChangeCoords={(newLat, newLng) =>
-                setGps(`${newLat.toFixed(6)}, ${newLng.toFixed(6)}`)
-              }
-            />
-          </div>
-
-          {/* Photo */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
-              รูปถ่ายหน้างาน
-            </label>
-            {previewUrl && (
-              <div className="mb-2.5 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={previewUrl} alt="Preview" className="w-full h-36 object-cover" />
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                รูปถ่ายหน้างาน
+              </label>
+              <div className="space-y-2">
+                {previewUrl && (
+                  <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={previewUrl}
+                      alt="Preview"
+                      className="w-full h-24 object-cover"
+                    />
+                  </div>
+                )}
+                <label className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer transition">
+                  <ImagePlus className="w-4 h-4 text-sky-500 shrink-0" />
+                  <span>{previewUrl ? "เปลี่ยนรูปภาพ" : "เลือกรูปภาพ / ถ่ายรูปหน้างาน"}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => handleFileChange(e.target.files?.[0])}
+                  />
+                </label>
               </div>
-            )}
-            <label className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer transition">
-              <ImagePlus className="w-4 h-4 text-sky-500" />
-              <span>{previewUrl ? "เปลี่ยนรูปภาพ" : "เลือกรูปภาพ / ถ่ายรูปหน้างาน"}</span>
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => handleFileChange(e.target.files?.[0])}
-              />
-            </label>
+            </div>
           </div>
 
-          <div className="pt-2 flex gap-2">
+          {/* Action Bar */}
+          <div className="pt-1 flex gap-2">
             {editingCamera && (
               <button
                 type="button"
